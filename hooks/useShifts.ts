@@ -248,9 +248,33 @@ export function useShifts(period: ShiftPeriod) {
         .single()
       if (error || !data) return { ok: false, error: describeError(error) }
       setSubmissions((prev) => [...prev.filter((s) => s.staff_name !== staffName), data as ShiftSubmission])
+
+      // 提出したら、「出られる」の日を最初から確定に入れておく(多ければ店長が外す)。
+      // 初めての提出は休み以外の全日。出し直しのときは、店長が外した日を戻さないよう、
+      // 休みにした日を外し、「入りたい」の日だけ足す。
+      const mine = new Map(requests.filter((r) => r.staff_name === staffName).map((r) => [r.work_date, r.kind]))
+      const mineAssigned = new Map(assignments.filter((a) => a.staff_name === staffName).map((a) => [a.work_date, a.id]))
+      const firstTime = !submittedNames.has(staffName)
+      const toAdd = dates.filter((d) => !mineAssigned.has(d) && mine.get(d) !== 'off' && (firstTime || mine.get(d) === 'want'))
+      const toRemove = dates.filter((d) => mine.get(d) === 'off' && mineAssigned.has(d))
+
+      if (toRemove.length > 0) {
+        const ids = toRemove.map((d) => mineAssigned.get(d)!)
+        const { error: delError } = await supabase.from('shift_assignments').delete().in('id', ids)
+        if (delError) return { ok: false, error: describeError(delError) }
+        setAssignments((prev) => prev.filter((a) => !ids.includes(a.id)))
+      }
+      if (toAdd.length > 0) {
+        const { data: added, error: addError } = await supabase
+          .from('shift_assignments')
+          .insert(toAdd.map((d) => ({ staff_name: staffName, work_date: d })))
+          .select()
+        if (addError || !added) return { ok: false, error: describeError(addError) }
+        setAssignments((prev) => [...prev, ...(added as ShiftAssignment[])])
+      }
       return { ok: true }
     },
-    [key],
+    [key, requests, assignments, dates, submittedNames],
   )
 
   const toggleAssignment = useCallback(
@@ -276,23 +300,6 @@ export function useShifts(period: ShiftPeriod) {
       return { ok: true }
     },
     [assignments],
-  )
-
-  /** その日に、休み希望を出していない人を全員入れる。入れすぎたら画面で外してもらう。 */
-  const fillDay = useCallback(
-    async (date: string) => {
-      const off = new Set(requests.filter((r) => r.work_date === date && r.kind === 'off').map((r) => r.staff_name))
-      const already = new Set(assignments.filter((a) => a.work_date === date).map((a) => a.staff_name))
-      const rows = members
-        .filter((m) => !off.has(m.name) && !already.has(m.name))
-        .map((m) => ({ staff_name: m.name, work_date: date }))
-      if (rows.length === 0) return { ok: true, added: 0 } as const
-      const { data, error } = await supabase.from('shift_assignments').insert(rows).select()
-      if (error || !data) return { ok: false, error: describeError(error) } as const
-      setAssignments((prev) => [...prev, ...(data as ShiftAssignment[])])
-      return { ok: true, added: rows.length } as const
-    },
-    [requests, assignments, members],
   )
 
   /** 空いているところをまとめて埋める。既に確定している人は動かさない。 */
@@ -421,7 +428,6 @@ export function useShifts(period: ShiftPeriod) {
     submit,
     toggleAssignment,
     autoFill,
-    fillDay,
     clearAssignments,
     saveRequirement,
     saveSettings,
