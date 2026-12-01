@@ -9,6 +9,27 @@ const WEEKDAY_NAMES = ['日', '月', '火', '水', '木', '金', '土']
 // 設定を開いていたかどうかを覚えておく置き場。
 const SETTINGS_OPEN_KEY = 'gamiya-shift-settings-open'
 
+// 日を開いたとき、まだ誰も入っていない日にだけ「出られる人を全員入れる」を1回やる。
+// 店長が全員を外した日を、開くたびに入れ直さないよう、やった日を端末に覚えておく。
+const PREFILLED_KEY = 'gamiya-shift-prefilled-days'
+function readPrefilled(): string[] {
+  try {
+    return JSON.parse(window.localStorage.getItem(PREFILLED_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+function wasPrefilled(date: string): boolean {
+  return readPrefilled().includes(date)
+}
+function markPrefilled(date: string) {
+  try {
+    window.localStorage.setItem(PREFILLED_KEY, JSON.stringify([...readPrefilled(), date].slice(-120)))
+  } catch {
+    // 覚えられなくても、入れる処理自体は進める
+  }
+}
+
 function DayRow({
   status,
   requests,
@@ -70,7 +91,9 @@ function DayRow({
 
       {expanded ? (
         <div className="sh-day-body">
-          <div className="sh-day-hint">名前を押すと、その日に入れる／外すが切り替わります。</div>
+          <div className="sh-day-hint">
+            休み希望を出していない人は、最初から入っています。多いときは、名前を押して外してください(もう一度押すと戻ります)。
+          </div>
           <div className="sh-member-grid">
             {members.map((m) => {
               const isOff = offNames.has(m.name)
@@ -114,6 +137,7 @@ export default function ShiftAdmin({
   deadline,
   busy,
   onAssign,
+  onPrefillDay,
   onAutoFill,
   onClear,
   onSaveRequirement,
@@ -132,6 +156,8 @@ export default function ShiftAdmin({
   deadline: string
   busy: boolean
   onAssign: (name: string, date: string) => void
+  /** 日を開いたとき、休み希望を出していない人を全員入れる。 */
+  onPrefillDay: (date: string) => void
   onAutoFill: () => void
   onClear: () => void
   onSaveRequirement: (weekday: number, patch: Record<string, number>) => void
@@ -271,7 +297,14 @@ export default function ShiftAdmin({
               members={members}
               expanded={expanded === s.date}
               busy={busy}
-              onToggle={() => setExpanded(expanded === s.date ? null : s.date)}
+              onToggle={() => {
+                const opening = expanded !== s.date
+                setExpanded(opening ? s.date : null)
+                if (opening && s.assigned.length === 0 && !wasPrefilled(s.date)) {
+                  markPrefilled(s.date)
+                  onPrefillDay(s.date)
+                }
+              }}
               onAssign={(name) => onAssign(name, s.date)}
             />
           ))}

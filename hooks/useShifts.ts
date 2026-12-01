@@ -278,6 +278,23 @@ export function useShifts(period: ShiftPeriod) {
     [assignments],
   )
 
+  /** その日に、休み希望を出していない人を全員入れる。入れすぎたら画面で外してもらう。 */
+  const fillDay = useCallback(
+    async (date: string) => {
+      const off = new Set(requests.filter((r) => r.work_date === date && r.kind === 'off').map((r) => r.staff_name))
+      const already = new Set(assignments.filter((a) => a.work_date === date).map((a) => a.staff_name))
+      const rows = members
+        .filter((m) => !off.has(m.name) && !already.has(m.name))
+        .map((m) => ({ staff_name: m.name, work_date: date }))
+      if (rows.length === 0) return { ok: true, added: 0 } as const
+      const { data, error } = await supabase.from('shift_assignments').insert(rows).select()
+      if (error || !data) return { ok: false, error: describeError(error) } as const
+      setAssignments((prev) => [...prev, ...(data as ShiftAssignment[])])
+      return { ok: true, added: rows.length } as const
+    },
+    [requests, assignments, members],
+  )
+
   /** 空いているところをまとめて埋める。既に確定している人は動かさない。 */
   const autoFill = useCallback(async () => {
     const offBy: Record<string, Set<string>> = {}
@@ -404,6 +421,7 @@ export function useShifts(period: ShiftPeriod) {
     submit,
     toggleAssignment,
     autoFill,
+    fillDay,
     clearAssignments,
     saveRequirement,
     saveSettings,
