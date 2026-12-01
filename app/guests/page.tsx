@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import GuestHistory from './_components/GuestHistory'
 import { useGuestStats, PERIODS, PERIOD_LABEL } from '@/hooks/useGuestStats'
 import type { StatsPeriod } from '@/hooks/useGuestStats'
 import { useGuestVisits } from '@/hooks/useGuestVisits'
@@ -170,6 +171,7 @@ export default function GuestsPage() {
   const [expandedId, setExpandedId] = useState<number | null>(null)
   // 取り込み中の二度押しを防ぐ。忙しい時間帯に連打されがちなため。
   const [importing, setImporting] = useState(false)
+  const [view, setView] = useState<'today' | 'history'>('today')
   const [saveNotice, setSaveNotice] = useState<string | null>(null)
   const [period, setPeriod] = useState<StatsPeriod>('today')
   const statsKey = visits.map((v) => `${v.id}:${v.reservation_time ?? ''}:${v.is_regular ? 1 : 0}`).join(',')
@@ -219,6 +221,19 @@ export default function GuestsPage() {
         </div>
       </div>
 
+      <div className="view-toggle">
+        <button type="button" className={`view-toggle-btn${view === 'today' ? ' active' : ''}`} onClick={() => setView('today')}>
+          本日
+        </button>
+        <button type="button" className={`view-toggle-btn${view === 'history' ? ' active' : ''}`} onClick={() => setView('history')}>
+          これまでの記録
+        </button>
+      </div>
+
+      {view === 'history' ? (
+        <GuestHistory />
+      ) : (
+        <>
       {saveNotice ? <div className="recorder-error">{saveNotice}</div> : null}
 
       <div className={`done-banner${allRated ? ' show' : ''}`}>✅ 本日の全組に評価がつきました!</div>
@@ -429,6 +444,9 @@ export default function GuestsPage() {
           )}
         </div>
       </div>
+
+        </>
+      )}
 
       <div className="footer">
         <div className="footer-note">
