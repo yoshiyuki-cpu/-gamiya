@@ -201,6 +201,7 @@ export default function ShiftsPage() {
           deadline={shifts.deadline}
           busy={busy}
           onAssign={(staffName, date) => run(() => shifts.toggleAssignment(staffName, date))}
+          onApplySubmitted={() => run(() => shifts.applySubmitted())}
           onAutoFill={() =>
             run(async () => {
               const result = await shifts.autoFill()

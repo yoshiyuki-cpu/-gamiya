@@ -250,12 +250,10 @@ export function useShifts(period: ShiftPeriod) {
       setSubmissions((prev) => [...prev.filter((s) => s.staff_name !== staffName), data as ShiftSubmission])
 
       // 提出したら、「出られる」の日を最初から確定に入れておく(多ければ店長が外す)。
-      // 初めての提出は休み以外の全日。出し直しのときは、店長が外した日を戻さないよう、
-      // 休みにした日を外し、「入りたい」の日だけ足す。
+      // 提出するたびに、休み以外で、まだ入っていない日を足し、休みにした日は外す。
       const mine = new Map(requests.filter((r) => r.staff_name === staffName).map((r) => [r.work_date, r.kind]))
       const mineAssigned = new Map(assignments.filter((a) => a.staff_name === staffName).map((a) => [a.work_date, a.id]))
-      const firstTime = !submittedNames.has(staffName)
-      const toAdd = dates.filter((d) => !mineAssigned.has(d) && mine.get(d) !== 'off' && (firstTime || mine.get(d) === 'want'))
+      const toAdd = dates.filter((d) => !mineAssigned.has(d) && mine.get(d) !== 'off' && true)
       const toRemove = dates.filter((d) => mine.get(d) === 'off' && mineAssigned.has(d))
 
       if (toRemove.length > 0) {
@@ -274,8 +272,27 @@ export function useShifts(period: ShiftPeriod) {
       }
       return { ok: true }
     },
-    [key, requests, assignments, dates, submittedNames],
+    [key, requests, assignments, dates],
   )
+
+  /**
+   * すでに提出している人たちの「出られる」の日を、まとめて確定に入れる。
+   * 提出の前から使っていた人の分を入れるときや、入れ直したいときに使う。休みの日は入れない。
+   */
+  const applySubmitted = useCallback(async (): Promise<ShiftResult & { added?: number }> => {
+    const rows: { staff_name: string; work_date: string }[] = []
+    for (const m of members) {
+      if (!submittedNames.has(m.name)) continue
+      const off = new Set(requests.filter((r) => r.staff_name === m.name && r.kind === 'off').map((r) => r.work_date))
+      const has = new Set(assignments.filter((a) => a.staff_name === m.name).map((a) => a.work_date))
+      for (const d of dates) if (!off.has(d) && !has.has(d)) rows.push({ staff_name: m.name, work_date: d })
+    }
+    if (rows.length === 0) return { ok: true, added: 0 }
+    const { data, error } = await supabase.from('shift_assignments').insert(rows).select()
+    if (error || !data) return { ok: false, error: describeError(error) }
+    setAssignments((prev) => [...prev, ...(data as ShiftAssignment[])])
+    return { ok: true, added: rows.length }
+  }, [members, submittedNames, requests, assignments, dates])
 
   const toggleAssignment = useCallback(
     async (staffName: string, date: string): Promise<ShiftResult> => {
@@ -428,6 +445,7 @@ export function useShifts(period: ShiftPeriod) {
     submit,
     toggleAssignment,
     autoFill,
+    applySubmitted,
     clearAssignments,
     saveRequirement,
     saveSettings,
