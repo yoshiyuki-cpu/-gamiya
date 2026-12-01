@@ -79,7 +79,7 @@ export default function RequestSheet({
           {submitted ? '提出済み(もう一度出す)' : 'この内容で提出する'}
         </button>
         {submitted ? (
-          <div className="sh-submitted-note">提出済みです。締め切りまでは何度でも直せます。</div>
+          <div className="sh-ok">✓ 提出済みです。締め切りまでは何度でも直せます。</div>
         ) : (
           <div className="sh-submitted-note">提出するまで、店長には「未提出」と表示されます。</div>
         )}

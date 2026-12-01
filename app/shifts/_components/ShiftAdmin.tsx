@@ -110,6 +110,7 @@ export default function ShiftAdmin({
   requirements,
   settings,
   notSubmitted,
+  submitted,
   deadline,
   busy,
   onAssign,
@@ -127,6 +128,7 @@ export default function ShiftAdmin({
   requirements: ShiftRequirement[]
   settings: ShiftSettings | null
   notSubmitted: StaffMember[]
+  submitted: StaffMember[]
   deadline: string
   busy: boolean
   onAssign: (name: string, date: string) => void
@@ -231,6 +233,13 @@ export default function ShiftAdmin({
 
           {notSubmitted.length > 0 ? (
             <div className="sh-warn">まだ希望を出していない人: {notSubmitted.map((m) => m.name).join('、')}</div>
+          ) : null}
+
+          {submitted.length > 0 ? (
+            <div className="sh-ok">
+              ✓ 提出済み({submitted.length}人): {submitted.map((m) => m.name).join('、')}
+              <div className="sh-ok-note">全部の日を「出られる」で出した人も、ここに入ります。</div>
+            </div>
           ) : null}
 
           <div className="sh-actions">

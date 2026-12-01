@@ -197,6 +197,7 @@ export default function ShiftsPage() {
           requirements={shifts.requirements}
           settings={shifts.settings}
           notSubmitted={shifts.notSubmitted}
+          submitted={shifts.members.filter((m) => shifts.submittedNames.has(m.name))}
           deadline={shifts.deadline}
           busy={busy}
           onAssign={(staffName, date) => run(() => shifts.toggleAssignment(staffName, date))}
