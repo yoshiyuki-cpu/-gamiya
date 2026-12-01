@@ -116,6 +116,7 @@ export default function ShiftAdmin({
   deadline,
   busy,
   onAssign,
+  onApplySubmitted,
   onAutoFill,
   onClear,
   onSaveRequirement,
@@ -134,6 +135,7 @@ export default function ShiftAdmin({
   deadline: string
   busy: boolean
   onAssign: (name: string, date: string) => void
+  onApplySubmitted: () => void
   onAutoFill: () => void
   onClear: () => void
   onSaveRequirement: (weekday: number, patch: Record<string, number>) => void
@@ -245,6 +247,12 @@ export default function ShiftAdmin({
           ) : null}
 
           <div className="sh-actions">
+            <button className="next-guest-btn" type="button" disabled={busy || submitted.length === 0} onClick={onApplySubmitted}>
+              提出した人の「出られる」の日を入れる
+            </button>
+            <div className="sh-submitted-note">
+              提出済みの人の、休み以外の日を確定に入れます。提出するたびに自動で入りますが、前に出した人の分はこのボタンで入ります。外した日も、もう一度押すと戻るのでご注意ください。
+            </div>
             <button className="next-guest-btn" type="button" disabled={busy} onClick={onAutoFill}>
               空いている日を自動で埋める
             </button>
