@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { recordingToWav } from '@/lib/audioWav'
 import type { WallMenuItem } from '@/lib/supabase'
 
 function pickMimeType(): string {
@@ -27,6 +28,8 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
   const [parsedItems, setParsedItems] = useState<ParsedItem[]>([])
   // どの文字起こしを使ったか(Aqua Voice / Whisper)。聞き取りの出来を見比べるために小さく出す。
   const [engine, setEngine] = useState<string | null>(null)
+  // 聞き取った内容(文字)。うまく入らないとき、何と聞こえたかが分かるように出す。
+  const [heard, setHeard] = useState<string | null>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const streamRef = useRef<MediaStream | null>(null)
@@ -36,13 +39,16 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
     setError(null)
     try {
       const form = new FormData()
-      form.append('audio', blob, 'order.webm')
+      // どの文字起こしでも読める WAV にそろえて送る(変換できなければ、録音そのまま)。
+      const wav = await recordingToWav(blob)
+      form.append('audio', wav ?? blob, wav ? 'order.wav' : 'order.webm')
       form.append('menuNames', JSON.stringify(menuItems.map((m) => m.name)))
       const res = await fetch('/api/parse-voice-order', { method: 'POST', body: form })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || '音声の解析に失敗しました')
       if (json.table_number) setTableNumber(String(json.table_number))
       setEngine(typeof json.engine === 'string' ? json.engine : null)
+      setHeard(typeof json.transcript === 'string' && json.transcript ? json.transcript : null)
       const items: ParsedItem[] = Array.isArray(json.items) ? json.items : []
       if (items.length === 0) setError('メニューを聞き取れませんでした。もう一度お試しください。')
       setParsedItems(items)
@@ -56,6 +62,8 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
   async function start() {
     setError(null)
     setParsedItems([])
+    setEngine(null)
+    setHeard(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
@@ -111,6 +119,12 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
       </div>
       <div className="items voice-order-panel">
         {error ? <div className="recorder-error">{error}</div> : null}
+        {engine || heard ? (
+          <div className="co-note">
+            聞き取り: {engine === 'aqua' ? 'Aqua Voice' : engine === 'whisper' ? 'Whisper' : '不明'}
+            {heard ? ` ・ 「${heard}」` : ' ・ 何も聞き取れませんでした'}
+          </div>
+        ) : null}
 
         {processing ? (
           <div className="meeting-processing">聞き取り中…</div>
@@ -126,7 +140,6 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
 
         {parsedItems.length > 0 ? (
           <div className="voice-order-preview">
-            {engine ? <div className="co-note">聞き取り: {engine === 'aqua' ? 'Aqua Voice' : 'Whisper'}</div> : null}
             <div className="order-form-row">
               <label htmlFor="voiceTableNumberInput">卓番</label>
               <input

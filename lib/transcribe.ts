@@ -91,7 +91,7 @@ export async function transcribeAudio(rawAudio: Blob, rawFilename: string): Prom
       return { text, engine: engine.name }
     } catch (err) {
       lastError = err
-      console.error(`transcribe via ${engine.name} failed`, err)
+      console.error(`transcribe via ${engine.name} failed (type=${audio.type} size=${audio.size} name=${filename})`, err)
     }
   }
   throw lastError instanceof Error ? lastError : new Error('transcription failed')
