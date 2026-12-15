@@ -2173,3 +2173,90 @@ textarea{
 .gh-guest-head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .gh-rank-row{ display:flex; gap:6px; }
 .gh-rank-cell{ flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 0; border:1px solid var(--line); border-radius:10px; font-size:15px; color: var(--cream); }
+
+/* 壁紙メニュー注文: 忙しい営業中でも押しやすく */
+.ol-jump{ margin-left:auto; align-self:center; font-size:12.5px; font-weight:700; color: var(--ember-glow); text-decoration:none; padding:8px 4px; white-space:nowrap; }
+.ol-group{ margin: 8px 12px; border:1px solid var(--line); border-left-width:5px; border-radius:12px; background: rgba(255,255,255,0.02); overflow:hidden; }
+.ol-warn{ border-left-color: var(--gold); }
+.ol-late{ border-left-color: var(--danger); background: rgba(181,80,74,0.08); }
+.ol-ok{ border-left-color: var(--line); }
+.ol-group-head{ display:flex; align-items:center; gap:10px; padding:8px 10px 2px; }
+.ol-table{ font-size:16px; padding:5px 12px; }
+.ol-wait{ font-size:13px; font-weight:700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ol-warn .ol-wait{ color: var(--gold); }
+.ol-late .ol-wait{ color: var(--danger); }
+.ol-all-btn{
+  margin-left:auto; min-height:40px; padding: 6px 12px; border-radius:20px;
+  border:1px solid var(--line); background: var(--surface-2); color: var(--gold);
+  font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer;
+}
+.ol-row{ display:flex; align-items:center; gap:10px; padding: 6px 10px 8px; }
+.ol-item{ flex:1; min-width:0; font-size:16px; color: var(--cream); display:flex; flex-direction:column; gap:2px; }
+.ol-item strong{ color: var(--gold); }
+.ol-meta{ font-size:11px; color: var(--muted); }
+.ol-done-btn{
+  flex-shrink:0; min-width:84px; min-height:52px; border-radius:12px;
+  border:1px solid var(--ember-glow); background: rgba(232,98,44,0.18); color: var(--cream);
+  font-family:inherit; font-size:16px; font-weight:800; cursor:pointer;
+}
+.ol-done-btn:active{ background: var(--ember); }
+.of-tables{ display:flex; flex-wrap:wrap; gap:8px; }
+.of-table{
+  min-height:44px; padding: 0 16px; border-radius:12px; border:1px solid var(--line);
+  background: var(--surface-2); color: var(--cream); font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+}
+.of-table.active{ background: var(--ember); border-color: var(--ember-glow); color:#fff2e6; }
+.of-qty{ display:grid; grid-template-columns: repeat(6, 1fr); gap:6px; }
+.of-qty-btn{
+  min-height:48px; border-radius:12px; border:1px solid var(--line); background: var(--surface-2);
+  color: var(--cream); font-family:inherit; font-size:18px; font-weight:800; cursor:pointer;
+}
+.of-qty-btn.active{ background: var(--ember); border-color: var(--ember-glow); color:#fff2e6; }
+.of-submit{ display:flex; flex-direction:column; gap:6px; }
+.of-add-btn{ min-height:56px; font-size:16px; border-radius:14px; box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
+.of-added{ font-size:13px; font-weight:700; color:#8fd19e; background: rgba(80,170,110,0.16); border:1px solid rgba(80,170,110,0.4); border-radius:10px; padding:8px 10px; }
+.voice-open-btn{
+  width:100%; min-height:52px; margin-top:4px; border-radius:14px; border:1px dashed var(--line);
+  background: var(--surface); color: var(--muted); font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;
+}
+.undo-bar{
+  position: fixed; left:50%; transform: translateX(-50%);
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 24px); max-width: 456px; z-index:30;
+  display:flex; align-items:center; gap:10px; padding: 10px 12px; border-radius:14px;
+  background: #2a211c; border:1px solid var(--gold); box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  font-size:13px; color: var(--cream);
+}
+.undo-btn{
+  margin-left:auto; flex-shrink:0; min-height:44px; padding: 0 16px; border-radius:12px;
+  border:none; background: var(--gold); color:#1b1310; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer;
+}
+
+/* 壁紙メニュー注文: 商品ごとの＋/−・大きな文字 */
+.of-reset{ margin-left:auto; align-self:center; min-height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--line); background: var(--surface-2); color: var(--muted); font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.of-list{ display:flex; flex-direction:column; gap:8px; }
+.of-item{ display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:14px; background: var(--surface-2); padding: 4px 6px 4px 4px; }
+.of-item.on{ border-color: var(--ember-glow); background: rgba(232,98,44,0.14); }
+.of-item-name{ flex:1; min-width:0; min-height:56px; text-align:left; padding:0 12px; border:none; background:none; color: var(--cream); font-family:inherit; font-size:20px; font-weight:700; cursor:pointer; }
+.of-stepper{ display:flex; align-items:center; gap:4px; flex-shrink:0; }
+.of-step{ width:56px; height:56px; border-radius:14px; border:1px solid var(--line); background: var(--surface); color: var(--cream); font-family:inherit; font-size:28px; line-height:1; cursor:pointer; }
+.of-step:disabled{ opacity:.3; cursor:default; }
+.of-step-plus{ background: var(--ember); border-color: var(--ember-glow); color:#fff2e6; }
+.of-step:active:not(:disabled){ transform: scale(0.94); }
+.of-count{ min-width:38px; text-align:center; font-size:26px; font-weight:800; color: var(--cream); font-variant-numeric: tabular-nums; }
+.of-item.on .of-count{ color: var(--gold); }
+.of-custom{ display:flex; gap:8px; }
+.of-custom input#ofCustomInput{ flex:1; min-width:0; min-height:52px; font-size:18px !important; }
+.of-custom-btn{ flex-shrink:0; min-width:72px; min-height:52px; border-radius:12px; border:1px solid var(--line); background: var(--surface-2); color: var(--gold); font-family:inherit; font-size:16px; font-weight:800; cursor:pointer; }
+.of-custom-btn:disabled{ opacity:.4; }
+.of-table-box{ display:flex; flex-direction:column; gap:10px; padding-top:4px; border-top:1px solid var(--line); }
+.of-table-label{ font-size:16px; font-weight:800; color: var(--cream); padding-top:10px; }
+.of-table-box input#tableNumberInput{ min-height:60px; font-size:26px !important; font-weight:800; text-align:center; }
+.of-table{ min-height:52px; font-size:18px; }
+.of-add-btn{ min-height:60px; font-size:18px; }
+/* 対応中の注文も大きく */
+.ol-item{ font-size:19px; }
+.ol-table{ font-size:20px; padding:6px 14px; }
+.ol-wait{ font-size:16px; }
+.ol-done-btn{ font-size:18px; min-height:56px; min-width:92px; }
+.ol-all-btn{ font-size:14px; min-height:44px; }
+.ol-meta{ font-size:12.5px; }
