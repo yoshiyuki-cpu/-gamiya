@@ -95,13 +95,16 @@ export default function OrdersPage() {
         <MenuEditor menuItems={menuItems} onAdd={addMenuItem} onDelete={deleteMenuItem} />
       ) : (
         <>
+          {/* 打ち込み終わるまでは一番上。全部打ち込んだら、この欄ごと消える */}
+          {orders.length > 0 ? (
+            <OrderList orders={orders} onComplete={completeOrder} onCompleteTable={completeOrders} />
+          ) : null}
           <VoiceOrderPanel menuItems={menuItems} onAddOrder={addOrder} />
           <OrderForm
             menuItems={menuItems}
             activeTables={[...new Set(orders.map((o) => o.table_number))]}
             onAddOrder={addOrder}
           />
-          <OrderList orders={orders} onComplete={completeOrder} onCompleteTable={completeOrders} />
         </>
       )}
 
