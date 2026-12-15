@@ -7,6 +7,9 @@ import type { WallMenuItem, WallOrder } from '@/lib/supabase'
 
 const STAFF_STORAGE_KEY = 'gamiya:current-staff'
 
+/** 注文してからこの時間がたった対応中の注文は、勝手に完了にする。 */
+export const AUTO_COMPLETE_MINUTES = 60
+
 export function useWallOrders() {
   const [loading, setLoading] = useState(true)
   const [menuItems, setMenuItems] = useState<WallMenuItem[]>([])
@@ -208,6 +211,38 @@ export function useWallOrders() {
     },
     [orders],
   )
+
+  // 注文から1時間たったものは、押されていなくても完了にする(画面に溜まり続けないように)。
+  // 完了の時刻は「注文の1時間後」にして、日報などの集計がずれないようにする。
+  // 画面を開いている端末が、開いたときと1分ごとに片づける。同じ更新を何度やっても害はない。
+  const ordersRef = useRef(orders)
+  useEffect(() => {
+    ordersRef.current = orders
+  }, [orders])
+  useEffect(() => {
+    if (loading) return
+    const sweep = () => {
+      const limit = AUTO_COMPLETE_MINUTES * 60 * 1000
+      const stale = ordersRef.current.filter((o) => Date.now() - Date.parse(o.created_at) >= limit)
+      if (stale.length === 0) return
+      const ids = new Set(stale.map((o) => o.id))
+      setOrders((prev) => prev.filter((o) => !ids.has(o.id)))
+      for (const o of stale) {
+        // クエリは then を呼ぶまで送られないので、void ではなく then で確実に送る。
+        supabase
+          .from('wall_orders')
+          .update({ completed_at: new Date(Date.parse(o.created_at) + limit).toISOString() })
+          .eq('id', o.id)
+          .is('completed_at', null)
+          .then(({ error }) => {
+            if (error) console.error('auto-complete failed', error)
+          })
+      }
+    }
+    sweep()
+    const t = setInterval(sweep, 60000)
+    return () => clearInterval(t)
+  }, [loading, orders.length])
 
   const completeOrder = useCallback((orderId: number) => completeOrders([orderId]), [completeOrders])
 
