@@ -32,7 +32,7 @@ export default function OrderList({ orders, onComplete, onCompleteTable }: Props
         <div>
           <div className="category-name">対応中の注文</div>
           <div className="category-sub">
-            {groups.length}卓 ・ {orders.length}件(待ち時間の長い卓が上)
+            {groups.length}卓 ・ {orders.length}件(待ち時間の長い卓が上 ・ 1時間で自動で完了)
           </div>
         </div>
         <a className="ol-jump" href="#order-form">

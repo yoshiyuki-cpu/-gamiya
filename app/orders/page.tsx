@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useWallOrders } from '@/hooks/useWallOrders'
 import MenuEditor from './_components/MenuEditor'
 import OrderForm from './_components/OrderForm'
@@ -31,7 +31,6 @@ export default function OrdersPage() {
     undoComplete,
     dismissUndo,
   } = useWallOrders()
-  const [voiceOpen, setVoiceOpen] = useState(false)
 
   // 完了を押し間違えたときのために、数秒だけ「元に戻す」を出す。
   useEffect(() => {
@@ -96,19 +95,13 @@ export default function OrdersPage() {
         <MenuEditor menuItems={menuItems} onAdd={addMenuItem} onDelete={deleteMenuItem} />
       ) : (
         <>
+          <VoiceOrderPanel menuItems={menuItems} onAddOrder={addOrder} />
           <OrderList orders={orders} onComplete={completeOrder} onCompleteTable={completeOrders} />
           <OrderForm
             menuItems={menuItems}
             activeTables={[...new Set(orders.map((o) => o.table_number))]}
             onAddOrder={addOrder}
           />
-          {voiceOpen ? (
-            <VoiceOrderPanel menuItems={menuItems} onAddOrder={addOrder} />
-          ) : (
-            <button type="button" className="voice-open-btn" onClick={() => setVoiceOpen(true)}>
-              🎤 声で注文を入れる
-            </button>
-          )}
         </>
       )}
 
