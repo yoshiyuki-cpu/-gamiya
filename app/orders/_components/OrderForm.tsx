@@ -1,7 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { KANA_ROWS, kanaRowOf } from '@/lib/kana'
+import type { KanaRow } from '@/lib/kana'
 import type { WallMenuItem } from '@/lib/supabase'
+
+// 卓は1〜8をボタンで選ぶ。それ以外の卓は「他の卓」で入れる。
+const TABLE_BUTTONS = ['1', '2', '3', '4', '5', '6', '7', '8']
 
 type Props = {
   menuItems: WallMenuItem[]
@@ -20,8 +25,7 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
   const [extras, setExtras] = useState<string[]>([])
   const [customItem, setCustomItem] = useState('')
   const [tableNumber, setTableNumber] = useState('')
-  // 直前に使った卓。続けて入れるとき1タップで選び直せるようにする。
-  const [recentTables, setRecentTables] = useState<string[]>([])
+  const [otherOpen, setOtherOpen] = useState(false)
   const [added, setAdded] = useState<string | null>(null)
 
   const names = useMemo(() => {
@@ -29,6 +33,16 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
     const all = [...registered, ...extras.filter((e) => !registered.includes(e))]
     return all.sort((a, b) => collator.compare(a, b))
   }, [menuItems, extras])
+
+  // あいうえお順の「行」ごとにまとめる。見出しと、すぐ飛べる行のボタンを出すため。
+  const groups = useMemo(() => {
+    const map = new Map<KanaRow, string[]>()
+    for (const n of names) {
+      const row = kanaRowOf(n)
+      map.set(row, [...(map.get(row) ?? []), n])
+    }
+    return KANA_ROWS.filter((r) => map.has(r)).map((row) => ({ row, names: map.get(row) ?? [] }))
+  }, [names])
 
   const picked = names.filter((n) => (counts[n] ?? 0) > 0)
   const totalQty = picked.reduce((sum, n) => sum + (counts[n] ?? 0), 0)
@@ -41,7 +55,7 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
     return () => clearTimeout(t)
   }, [added])
 
-  const quickTables = [...new Set([...activeTables, ...recentTables])].slice(0, 8)
+  const isOtherTable = table !== '' && !TABLE_BUTTONS.includes(table)
 
   const change = (name: string, delta: number) =>
     setCounts((prev) => {
@@ -60,11 +74,11 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
   function submit() {
     if (!canSubmit) return
     for (const name of picked) onAddOrder(table, name, counts[name])
-    setRecentTables((prev) => [table, ...prev.filter((t) => t !== table)].slice(0, 6))
     setAdded(`卓${table} に ${picked.length}品(${totalQty}点)を追加しました`)
     setCounts({})
     setExtras([])
     setTableNumber('')
+    setOtherOpen(false)
   }
 
   return (
@@ -73,7 +87,7 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
         <div className="badge">注</div>
         <div>
           <div className="category-name">注文を追加</div>
-          <div className="category-sub">① メニューの ＋ で選ぶ → ② 卓番号 → 追加</div>
+          <div className="category-sub">① メニューの ＋ で選ぶ(あいうえお順) → ② 卓を選ぶ → 追加</div>
         </div>
         {picked.length > 0 ? (
           <button type="button" className="of-reset" onClick={() => setCounts({})}>
@@ -82,27 +96,48 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
         ) : null}
       </div>
       <div className="items order-form">
+        {groups.length > 1 ? (
+          <div className="of-jump" role="group" aria-label="あいうえお順で探す">
+            {groups.map(({ row }) => (
+              <button
+                key={row}
+                type="button"
+                className="of-jump-btn"
+                onClick={() => document.getElementById(`of-row-${row}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              >
+                {row === 'その他' ? '他' : row}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="of-list">
           {names.length === 0 ? <div className="empty-hint">まだメニューが登録されていません。下から入力してください。</div> : null}
-          {names.map((name) => {
-            const qty = counts[name] ?? 0
-            return (
-              <div key={name} className={`of-item${qty > 0 ? ' on' : ''}`}>
-                <button type="button" className="of-item-name" onClick={() => change(name, 1)}>
-                  {name}
-                </button>
-                <div className="of-stepper">
-                  <button type="button" className="of-step" aria-label={`${name}を1つ減らす`} disabled={qty === 0} onClick={() => change(name, -1)}>
-                    −
-                  </button>
-                  <span className="of-count">{qty}</span>
-                  <button type="button" className="of-step of-step-plus" aria-label={`${name}を1つ増やす`} onClick={() => change(name, 1)}>
-                    ＋
-                  </button>
-                </div>
+          {groups.map(({ row, names: rowNames }) => (
+            <div key={row} className="of-group">
+              <div className="of-group-head" id={`of-row-${row}`}>
+                {row === 'その他' ? 'その他(漢字など)' : `${row}行`}
               </div>
-            )
-          })}
+              {rowNames.map((name) => {
+                const qty = counts[name] ?? 0
+                return (
+                  <div key={name} className={`of-item${qty > 0 ? ' on' : ''}`}>
+                    <button type="button" className="of-item-name" onClick={() => change(name, 1)}>
+                      {name}
+                    </button>
+                    <div className="of-stepper">
+                      <button type="button" className="of-step" aria-label={`${name}を1つ減らす`} disabled={qty === 0} onClick={() => change(name, -1)}>
+                        −
+                      </button>
+                      <span className="of-count">{qty}</span>
+                      <button type="button" className="of-step of-step-plus" aria-label={`${name}を1つ増やす`} onClick={() => change(name, 1)}>
+                        ＋
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ))}
         </div>
 
         <div className="of-custom">
@@ -123,25 +158,36 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
         </div>
 
         <div className="of-table-box">
-          <label className="of-table-label" htmlFor="tableNumberInput">
-            ② 卓番号
-          </label>
-          <input
-            id="tableNumberInput"
-            className="table-number-input of-table-input"
-            type="text"
-            placeholder="例) 5"
-            value={tableNumber}
-            onChange={(e) => setTableNumber(e.target.value)}
-          />
-          {quickTables.length > 0 ? (
-            <div className="of-tables" role="group" aria-label="よく使う卓">
-              {quickTables.map((t) => (
-                <button key={t} type="button" className={`of-table${table === t ? ' active' : ''}`} onClick={() => setTableNumber(t)}>
-                  卓{t}
-                </button>
-              ))}
-            </div>
+          <div className="of-table-label">② 卓を選ぶ</div>
+          <div className="of-table-grid" role="group" aria-label="卓">
+            {TABLE_BUTTONS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`of-table-num${table === t ? ' active' : ''}`}
+                onClick={() => {
+                  setTableNumber(t)
+                  setOtherOpen(false)
+                }}
+              >
+                {t}
+                {activeTables.includes(t) ? <span className="of-table-dot" aria-label="注文が残っている卓" /> : null}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={`of-other-toggle${otherOpen || isOtherTable ? ' active' : ''}`} onClick={() => setOtherOpen((v) => !v)}>
+            9以上・ほかの卓
+          </button>
+          {otherOpen || isOtherTable ? (
+            <input
+              id="tableNumberInput"
+              className="table-number-input"
+              type="text"
+              inputMode="numeric"
+              placeholder="卓番号を入れる(例: 12)"
+              value={isOtherTable || otherOpen ? tableNumber : ''}
+              onChange={(e) => setTableNumber(e.target.value)}
+            />
           ) : null}
         </div>
 
@@ -151,7 +197,7 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
             {picked.length === 0
               ? 'メニューを選んでください'
               : table === ''
-                ? `${picked.length}品(${totalQty}点)を選択中 ・ 卓番号を入れてください`
+                ? `${picked.length}品(${totalQty}点)を選択中 ・ 卓を選んでください`
                 : `卓${table} に ${picked.length}品(${totalQty}点)を追加`}
           </button>
         </div>
