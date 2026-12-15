@@ -7,9 +7,11 @@ type Props = {
   menuItems: WallMenuItem[]
   onAdd: (name: string) => void
   onDelete: (id: number, name: string) => void
+  aiReadings: Record<string, string>
+  onSetReading: (id: number, name: string, reading: string) => void
 }
 
-export default function MenuEditor({ menuItems, onAdd, onDelete }: Props) {
+export default function MenuEditor({ menuItems, aiReadings, onAdd, onDelete, onSetReading }: Props) {
   const [name, setName] = useState('')
 
   return (
@@ -26,6 +28,17 @@ export default function MenuEditor({ menuItems, onAdd, onDelete }: Props) {
         {menuItems.map((m) => (
           <div key={m.id} className="item">
             <span className="item-text">{m.name}</span>
+            <input
+              className="me-reading"
+              type="text"
+              aria-label={`${m.name}の読み(ひらがな)`}
+              placeholder="よみ"
+              defaultValue={m.reading ?? aiReadings[m.name] ?? ''}
+              key={`${m.id}-${m.reading ?? aiReadings[m.name] ?? ''}`}
+              onBlur={(e) => {
+                if (e.target.value.trim() !== (m.reading ?? aiReadings[m.name] ?? '')) onSetReading(m.id, m.name, e.target.value)
+              }}
+            />
             <button type="button" className="del-btn" aria-label="削除" onClick={() => onDelete(m.id, m.name)}>
               ×
             </button>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { KANA_ROWS, kanaRowOf } from '@/lib/kana'
+import { KANA_ROWS, kanaRowOf, sortKeyOf } from '@/lib/kana'
 import type { KanaRow } from '@/lib/kana'
 import type { WallMenuItem } from '@/lib/supabase'
 
@@ -12,13 +12,15 @@ type Props = {
   menuItems: WallMenuItem[]
   /** いま注文が残っている卓。1タップで選べるようにする。 */
   activeTables: string[]
+  /** メニュー名 → ひらがなの読み(自動で調べたもの)。 */
+  aiReadings: Record<string, string>
   onAddOrder: (tableNumber: string, itemName: string, quantity: number) => void
 }
 
 // あいうえお順(ひらがな・カタカナは同じ並び)。漢字で始まる名前は読みが分からないので後ろに回る。
 const collator = new Intl.Collator('ja')
 
-export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props) {
+export default function OrderForm({ menuItems, activeTables, aiReadings, onAddOrder }: Props) {
   // メニュー名 → 数量。1つずつ+/−で選び、最後に卓番号を入れてまとめて追加する。
   const [counts, setCounts] = useState<Record<string, number>>({})
   // 登録済みのメニューに無い名前(その場で足したもの)。
@@ -28,21 +30,27 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
   const [otherOpen, setOtherOpen] = useState(false)
   const [added, setAdded] = useState<string | null>(null)
 
+  // 名前 → 並べるときの読み。DBの読み → 自動で調べた読み → 名前そのもの。
+  const readingOf = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const m of menuItems) map[m.name] = sortKeyOf(m.name, m.reading ?? aiReadings[m.name])
+    return map
+  }, [menuItems, aiReadings])
   const names = useMemo(() => {
     const registered = menuItems.map((m) => m.name)
     const all = [...registered, ...extras.filter((e) => !registered.includes(e))]
-    return all.sort((a, b) => collator.compare(a, b))
-  }, [menuItems, extras])
+    return all.sort((a, b) => collator.compare(readingOf[a] ?? a, readingOf[b] ?? b))
+  }, [menuItems, extras, readingOf])
 
   // あいうえお順の「行」ごとにまとめる。見出しと、すぐ飛べる行のボタンを出すため。
   const groups = useMemo(() => {
     const map = new Map<KanaRow, string[]>()
     for (const n of names) {
-      const row = kanaRowOf(n)
+      const row = kanaRowOf(readingOf[n] ?? n)
       map.set(row, [...(map.get(row) ?? []), n])
     }
     return KANA_ROWS.filter((r) => map.has(r)).map((row) => ({ row, names: map.get(row) ?? [] }))
-  }, [names])
+  }, [names, readingOf])
 
   const picked = names.filter((n) => (counts[n] ?? 0) > 0)
   const totalQty = picked.reduce((sum, n) => sum + (counts[n] ?? 0), 0)
@@ -115,7 +123,7 @@ export default function OrderForm({ menuItems, activeTables, onAddOrder }: Props
           {groups.map(({ row, names: rowNames }) => (
             <div key={row} className="of-group">
               <div className="of-group-head" id={`of-row-${row}`}>
-                {row === 'その他' ? 'その他(漢字など)' : `${row}行`}
+                {row === 'その他' ? '読み仮名を調べ中(または未登録)' : `${row}行`}
               </div>
               {rowNames.map((name) => {
                 const qty = counts[name] ?? 0

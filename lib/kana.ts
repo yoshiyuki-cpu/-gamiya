@@ -26,3 +26,24 @@ export function kanaRowOf(name: string): KanaRow {
   }
   return 'その他'
 }
+
+/** カタカナ・半端な文字をひらがなだけにそろえる(読みとして使える形にする)。使える文字が無ければ ''。 */
+export function toHiraganaReading(raw: string): string {
+  let out = ''
+  for (const ch of raw.normalize('NFC')) {
+    const code = ch.charCodeAt(0)
+    if (code >= 0x30a1 && code <= 0x30f6) out += String.fromCharCode(code - 0x60)
+    else if ((code >= 0x3041 && code <= 0x3096) || ch === 'ー') out += ch
+  }
+  return out
+}
+
+/** 並べるときの読み。読みがあればそれ、無ければ名前そのもの。 */
+export function sortKeyOf(name: string, reading?: string | null): string {
+  return reading && reading.trim() ? reading.trim() : name
+}
+
+/** 名前の先頭が、かな以外(漢字など)で、読みが無いと行が決まらないか。 */
+export function needsReading(name: string): boolean {
+  return kanaRowOf(name) === 'その他'
+}

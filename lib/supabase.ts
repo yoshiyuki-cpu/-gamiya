@@ -182,6 +182,8 @@ export type WallMenuItem = {
   id: number
   name: string
   sort_order: number
+  // ひらがなの読み。あいうえお順の並びに使う。SQL未実行の間は列ごと無い。
+  reading?: string | null
   created_at: string
 }
 
