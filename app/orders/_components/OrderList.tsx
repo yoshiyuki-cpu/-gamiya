@@ -30,18 +30,15 @@ export default function OrderList({ orders, onComplete, onCompleteTable }: Props
       <div className="category-head">
         <div className="badge">中</div>
         <div>
-          <div className="category-name">対応中の注文</div>
+          <div className="category-name">iPadに打ち込む注文</div>
           <div className="category-sub">
-            {groups.length}卓 ・ {orders.length}件(待ち時間の長い卓が上 ・ 1時間で自動で完了)
+            {groups.length}卓 ・ {orders.length}件 ・ 打ち込んだら「打ち込んだ」を押す(1時間で自動で消えます)
           </div>
         </div>
-        <a className="ol-jump" href="#order-form">
-          注文を追加 ↓
-        </a>
       </div>
       <div className="items">
         {orders.length === 0 ? (
-          <div className="empty-hint">対応中の注文はありません</div>
+          <div className="empty-hint">打ち込む注文はありません</div>
         ) : (
           groups.map((g) => (
             <div key={g.table} className={`ol-group ol-${urgencyOf(g.minutes)}`}>
@@ -50,7 +47,7 @@ export default function OrderList({ orders, onComplete, onCompleteTable }: Props
                 <span className="ol-wait">{g.minutes}分</span>
                 {g.orders.length > 1 ? (
                   <button type="button" className="ol-all-btn" onClick={() => onCompleteTable(g.orders.map((o) => o.id))}>
-                    {g.orders.length}件まとめて完了
+                    {g.orders.length}件まとめて打ち込んだ
                   </button>
                 ) : null}
               </div>
@@ -64,7 +61,7 @@ export default function OrderList({ orders, onComplete, onCompleteTable }: Props
                     </span>
                   </span>
                   <button type="button" className="ol-done-btn" onClick={() => onComplete(o.id)}>
-                    完了
+                    打ち込んだ
                   </button>
                 </div>
               ))}

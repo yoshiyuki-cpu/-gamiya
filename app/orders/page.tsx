@@ -57,7 +57,7 @@ export default function OrdersPage() {
             <div className="eyebrow">GAMIYA</div>
             <h1 className="title">壁紙メニュー注文</h1>
             <div className="subtitle">
-              {editMode ? 'メニューの追加・削除ができます' : 'セルフオーダーにない口頭注文をその場でメモ'}
+              {editMode ? 'メニューの追加・削除ができます' : '聞いた注文を入れる → iPadのセルフオーダーに打ち込む'}
             </div>
           </div>
           <button
@@ -96,12 +96,12 @@ export default function OrdersPage() {
       ) : (
         <>
           <VoiceOrderPanel menuItems={menuItems} onAddOrder={addOrder} />
-          <OrderList orders={orders} onComplete={completeOrder} onCompleteTable={completeOrders} />
           <OrderForm
             menuItems={menuItems}
             activeTables={[...new Set(orders.map((o) => o.table_number))]}
             onAddOrder={addOrder}
           />
+          <OrderList orders={orders} onComplete={completeOrder} onCompleteTable={completeOrders} />
         </>
       )}
 
@@ -109,8 +109,8 @@ export default function OrdersPage() {
         <div className="undo-bar" role="status">
           <span>
             {lastCompleted.length === 1
-              ? `卓${lastCompleted[0].table_number} ${lastCompleted[0].item_name} を完了にしました`
-              : `卓${lastCompleted[0].table_number} の${lastCompleted.length}件を完了にしました`}
+              ? `卓${lastCompleted[0].table_number} ${lastCompleted[0].item_name} を打ち込み済みにしました`
+              : `卓${lastCompleted[0].table_number} の${lastCompleted.length}件を打ち込み済みにしました`}
           </span>
           <button type="button" className="undo-btn" onClick={() => void undoComplete()}>
             元に戻す
