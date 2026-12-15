@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { WallMenuItem, WallOrder } from '@/lib/supabase'
+import { needsReading } from '@/lib/kana'
 
 const STAFF_STORAGE_KEY = 'gamiya:current-staff'
 
@@ -18,6 +19,9 @@ export function useWallOrders() {
   const [currentStaff, setCurrentStaffState] = useState('')
   const [editMode, setEditMode] = useState(false)
   // 押し間違いを戻せるよう、直前に完了にした注文を覚えておく。
+  // 漢字で始まるメニューの読み(自動で調べたもの)。DBに列が無くても、この画面の間は使える。
+  const [aiReadings, setAiReadings] = useState<Record<string, string>>({})
+  const askedRef = useRef<Set<string>>(new Set())
   const [lastCompleted, setLastCompleted] = useState<WallOrder[]>([])
 
   const currentStaffRef = useRef(currentStaff)
@@ -168,6 +172,48 @@ export function useWallOrders() {
     [menuItems, applyMenuItem],
   )
 
+  // 読みがまだ無い、漢字などで始まるメニューの読みを調べて、DBにも残す。1つの名前につき1回だけ。
+  useEffect(() => {
+    if (loading) return
+    const targets = menuItems.filter((m) => !(m.reading && m.reading.trim()) && needsReading(m.name) && !askedRef.current.has(m.name))
+    if (targets.length === 0) return
+    for (const m of targets) askedRef.current.add(m.name)
+    void (async () => {
+      try {
+        const res = await fetch('/api/menu-readings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ names: targets.map((m) => m.name) }),
+        })
+        if (!res.ok) return
+        const json = (await res.json()) as { readings?: Record<string, string> }
+        const found = json.readings ?? {}
+        setAiReadings((prev) => ({ ...prev, ...found }))
+        for (const m of targets) {
+          const reading = found[m.name]
+          if (!reading) continue
+          // 列がまだ無い(SQL未実行)ときは失敗するだけ。画面の中では、上で入れた読みを使う。
+          supabase.from('wall_menu_items').update({ reading }).eq('id', m.id).then(() => {})
+        }
+      } catch {
+        // 調べられなくても、並びが一部「読み仮名なし」になるだけ
+      }
+    })()
+  }, [loading, menuItems])
+
+  /** メニューの読みを手で直す。 */
+  const setMenuReading = useCallback(async (id: number, name: string, reading: string) => {
+    const hira = reading.trim()
+    setAiReadings((prev) => {
+      const next = { ...prev }
+      if (hira) next[name] = hira
+      else delete next[name]
+      return next
+    })
+    setMenuItems((prev) => prev.map((m) => (m.id === id ? { ...m, reading: hira || null } : m)))
+    await supabase.from('wall_menu_items').update({ reading: hira || null }).eq('id', id)
+  }, [])
+
   const deleteMenuItem = useCallback(async (id: number, name: string) => {
     const ok = window.confirm(`「${name}」をメニュー一覧から削除します。よろしいですか?`)
     if (!ok) return
@@ -268,6 +314,8 @@ export function useWallOrders() {
     setEditMode,
     addMenuItem,
     deleteMenuItem,
+    aiReadings,
+    setMenuReading,
     addOrder,
     completeOrder,
     completeOrders,

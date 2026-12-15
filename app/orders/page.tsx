@@ -24,6 +24,8 @@ export default function OrdersPage() {
     setEditMode,
     addMenuItem,
     deleteMenuItem,
+    aiReadings,
+    setMenuReading,
     addOrder,
     completeOrder,
     completeOrders,
@@ -92,7 +94,7 @@ export default function OrdersPage() {
       </div>
 
       {editMode ? (
-        <MenuEditor menuItems={menuItems} onAdd={addMenuItem} onDelete={deleteMenuItem} />
+        <MenuEditor menuItems={menuItems} aiReadings={aiReadings} onAdd={addMenuItem} onDelete={deleteMenuItem} onSetReading={setMenuReading} />
       ) : (
         <>
           {/* 打ち込み終わるまでは一番上。全部打ち込んだら、この欄ごと消える */}
@@ -103,6 +105,7 @@ export default function OrdersPage() {
           <OrderForm
             menuItems={menuItems}
             activeTables={[...new Set(orders.map((o) => o.table_number))]}
+            aiReadings={aiReadings}
             onAddOrder={addOrder}
           />
         </>

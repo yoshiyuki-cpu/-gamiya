@@ -2274,3 +2274,5 @@ textarea{
 .of-other-toggle{ min-height:48px; border-radius:12px; border:1px dashed var(--line); background:none; color: var(--muted); font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
 .of-other-toggle.active{ color: var(--cream); border-color: var(--ember-glow); }
 .of-table-box input#tableNumberInput{ min-height:60px; font-size:26px !important; font-weight:800; text-align:center; }
+
+.me-reading{ width:34%; min-width:90px; min-height:44px; margin-left:auto; padding:6px 10px; border-radius:10px; border:1px solid var(--line); background: var(--surface-2); color: var(--cream); font-family:inherit; }
