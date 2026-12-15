@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
+import { transcribeAudio } from '@/lib/transcribe'
 
 // See app/api/transcribe-meeting/route.ts for why Whisper is called via plain
 // fetch()+FormData rather than the `openai` SDK.
@@ -22,20 +23,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const whisperForm = new FormData()
-    whisperForm.append('file', audio, 'order.webm')
-    whisperForm.append('model', 'whisper-1')
-    whisperForm.append('language', 'ja')
-
-    const whisperRes = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: whisperForm,
-    })
-    const whisperJson = await whisperRes.json()
-    if (!whisperRes.ok) throw new Error(whisperJson?.error?.message || 'Whisper API error')
-
-    const transcript = String(whisperJson.text || '').trim()
+    // Aqua Voice(キーがあれば)→ Whisper の順で文字起こしする。
+    const { text: transcript, engine } = await transcribeAudio(audio, 'order.webm')
     if (!transcript) return NextResponse.json(EMPTY_RESULT)
 
     const message = await client.messages.create({
@@ -72,7 +61,7 @@ export async function POST(req: NextRequest) {
           .filter((it: { name: string }) => it.name)
       : []
 
-    return NextResponse.json({ transcript, table_number: parsed.table_number ?? null, items })
+    return NextResponse.json({ transcript, engine, table_number: parsed.table_number ?? null, items })
   } catch (err) {
     console.error('parse-voice-order error', err)
     return NextResponse.json({ error: '音声の解析に失敗しました' }, { status: 500 })

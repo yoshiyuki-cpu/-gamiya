@@ -25,6 +25,8 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [tableNumber, setTableNumber] = useState('')
   const [parsedItems, setParsedItems] = useState<ParsedItem[]>([])
+  // どの文字起こしを使ったか(Aqua Voice / Whisper)。聞き取りの出来を見比べるために小さく出す。
+  const [engine, setEngine] = useState<string | null>(null)
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const streamRef = useRef<MediaStream | null>(null)
@@ -40,6 +42,7 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || '音声の解析に失敗しました')
       if (json.table_number) setTableNumber(String(json.table_number))
+      setEngine(typeof json.engine === 'string' ? json.engine : null)
       const items: ParsedItem[] = Array.isArray(json.items) ? json.items : []
       if (items.length === 0) setError('メニューを聞き取れませんでした。もう一度お試しください。')
       setParsedItems(items)
@@ -123,6 +126,7 @@ export default function VoiceOrderPanel({ menuItems, onAddOrder }: Props) {
 
         {parsedItems.length > 0 ? (
           <div className="voice-order-preview">
+            {engine ? <div className="co-note">聞き取り: {engine === 'aqua' ? 'Aqua Voice' : 'Whisper'}</div> : null}
             <div className="order-form-row">
               <label htmlFor="voiceTableNumberInput">卓番</label>
               <input
