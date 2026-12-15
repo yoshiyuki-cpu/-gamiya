@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useWallOrders } from '@/hooks/useWallOrders'
 import MenuEditor from './_components/MenuEditor'
 import OrderForm from './_components/OrderForm'
@@ -25,7 +26,19 @@ export default function OrdersPage() {
     deleteMenuItem,
     addOrder,
     completeOrder,
+    completeOrders,
+    lastCompleted,
+    undoComplete,
+    dismissUndo,
   } = useWallOrders()
+  const [voiceOpen, setVoiceOpen] = useState(false)
+
+  // 完了を押し間違えたときのために、数秒だけ「元に戻す」を出す。
+  useEffect(() => {
+    if (lastCompleted.length === 0) return
+    const t = setTimeout(dismissUndo, 7000)
+    return () => clearTimeout(t)
+  }, [lastCompleted, dismissUndo])
 
   if (loading) {
     return (
@@ -83,11 +96,34 @@ export default function OrdersPage() {
         <MenuEditor menuItems={menuItems} onAdd={addMenuItem} onDelete={deleteMenuItem} />
       ) : (
         <>
-          <VoiceOrderPanel menuItems={menuItems} onAddOrder={addOrder} />
-          <OrderForm menuItems={menuItems} onAddOrder={addOrder} />
-          <OrderList orders={orders} onComplete={completeOrder} />
+          <OrderList orders={orders} onComplete={completeOrder} onCompleteTable={completeOrders} />
+          <OrderForm
+            menuItems={menuItems}
+            activeTables={[...new Set(orders.map((o) => o.table_number))]}
+            onAddOrder={addOrder}
+          />
+          {voiceOpen ? (
+            <VoiceOrderPanel menuItems={menuItems} onAddOrder={addOrder} />
+          ) : (
+            <button type="button" className="voice-open-btn" onClick={() => setVoiceOpen(true)}>
+              🎤 声で注文を入れる
+            </button>
+          )}
         </>
       )}
+
+      {lastCompleted.length > 0 ? (
+        <div className="undo-bar" role="status">
+          <span>
+            {lastCompleted.length === 1
+              ? `卓${lastCompleted[0].table_number} ${lastCompleted[0].item_name} を完了にしました`
+              : `卓${lastCompleted[0].table_number} の${lastCompleted.length}件を完了にしました`}
+          </span>
+          <button type="button" className="undo-btn" onClick={() => void undoComplete()}>
+            元に戻す
+          </button>
+        </div>
+      ) : null}
     </div>
   )
 }

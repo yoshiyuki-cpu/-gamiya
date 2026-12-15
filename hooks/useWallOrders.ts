@@ -14,6 +14,8 @@ export function useWallOrders() {
   const [staffList, setStaffList] = useState<string[]>([])
   const [currentStaff, setCurrentStaffState] = useState('')
   const [editMode, setEditMode] = useState(false)
+  // 押し間違いを戻せるよう、直前に完了にした注文を覚えておく。
+  const [lastCompleted, setLastCompleted] = useState<WallOrder[]>([])
 
   const currentStaffRef = useRef(currentStaff)
   useEffect(() => {
@@ -192,10 +194,32 @@ export function useWallOrders() {
     [addMenuItem, applyOrder],
   )
 
-  const completeOrder = useCallback(async (orderId: number) => {
-    setOrders((prev) => prev.filter((o) => o.id !== orderId))
-    await supabase.from('wall_orders').update({ completed_at: new Date().toISOString() }).eq('id', orderId)
-  }, [])
+  /** 1件または1卓ぶんを、まとめて完了にする。直前の分は undoComplete で戻せる。 */
+  const completeOrders = useCallback(
+    async (ids: number[]) => {
+      const target = orders.filter((o) => ids.includes(o.id))
+      if (target.length === 0) return
+      setOrders((prev) => prev.filter((o) => !ids.includes(o.id)))
+      setLastCompleted(target)
+      await supabase
+        .from('wall_orders')
+        .update({ completed_at: new Date().toISOString() })
+        .in('id', target.map((o) => o.id))
+    },
+    [orders],
+  )
+
+  const completeOrder = useCallback((orderId: number) => completeOrders([orderId]), [completeOrders])
+
+  const undoComplete = useCallback(async () => {
+    const target = lastCompleted
+    if (target.length === 0) return
+    setLastCompleted([])
+    for (const o of target) applyOrder({ ...o, completed_at: null })
+    await supabase.from('wall_orders').update({ completed_at: null }).in('id', target.map((o) => o.id))
+  }, [lastCompleted, applyOrder])
+
+  const dismissUndo = useCallback(() => setLastCompleted([]), [])
 
   return {
     loading,
@@ -211,5 +235,9 @@ export function useWallOrders() {
     deleteMenuItem,
     addOrder,
     completeOrder,
+    completeOrders,
+    lastCompleted,
+    undoComplete,
+    dismissUndo,
   }
 }
